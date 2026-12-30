@@ -1,0 +1,22 @@
+digraph G {
+  rankdir=LR; nodesep=0.5; node [shape=box, style=rounded, fontname="Helvetica"]; edge [fontname="Helvetica", fontsize=10];
+  shop [label="Shopify store"];
+  recv [label="Webhook receiver\nverify HMAC"];
+  db [label="Postgres inbox\n(unique webhook ID)", shape=cylinder];
+  relay [label="Relay\nenqueue unsent rows"];
+  q [label="Queue"];
+  w [label="Worker\nidempotent handler"];
+  down [label="Downstream service"];
+  dlq [label="Dead-letter queue"];
+  mon [label="Monitoring and alerts", style="rounded,dashed"];
+  shop -> recv [label="order / product events"];
+  recv -> db [label="1. store"];
+  recv -> shop [label="2. return 200"];
+  db -> relay -> q -> w;
+  w -> down [label="process"];
+  w -> q [label="retry with backoff"];
+  w -> dlq [label="after max attempts"];
+  w -> db [label="mark processed"];
+  dlq -> q [label="manual replay"];
+  {recv q w dlq} -> mon [style=dashed, arrowhead=none];
+}
